@@ -1,0 +1,22 @@
+[project]
+name = "discord-community-bot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { email = "ankitdani1997@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "discord-py>=2.7.1",
+    "openai>=3.73.0",
+    "pypdf>=7.4.1",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+discord-community-bot = "discord_community_bot:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
