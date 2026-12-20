@@ -19,3 +19,9 @@ def save_doc(guild_id: int, name: str, text: str) -> int:
         metadatas=[meta] * len(pieces)
     )
     return len(pieces)
+
+def search(guild_id: int, question: str, k: int = 5):
+    result = chunks.query(query_texts=[question], n_results=k, where={"guild_id": str(guild_id)})
+    return "\n\n".join(
+        f"[{meta['source']}]\n{doc}" for doc, meta in zip(result["documents"][0], result["metadatas"][0])
+    )

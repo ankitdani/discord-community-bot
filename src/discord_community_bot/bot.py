@@ -9,6 +9,7 @@ from io import BytesIO
 from pypdf import PdfReader
 from .db import save_doc
 from pathlib import Path
+from .db import save_doc, search
 
 load_dotenv()
 
@@ -45,7 +46,7 @@ async def on_message(message: discord.Message):
                 saved.append(f"{name} ({count} chunks)")
         await message.reply(f"Saved: {', '.join(saved)}" if saved else "Attach a PDF with readable text to save.")
         return 
-    content = "\n\n".join(pdfs.values())
+    content = "\n\n".join(pdfs.values()) or await asyncio.to_thread(search, message.guild.id, question)
     async with message.channel.typing():
         try:
             answer = await ask(question, content)
