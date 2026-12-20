@@ -19,12 +19,10 @@ client = discord.Client(intents=intents)
 HELP = """👋 Hi! I'm {bot}. Mention me with a question and I'll answer, using this server's saved documents when they're relevant.
 
 **Commands**
-• `{bot} <question>`: ask anything
-• `{bot} <question>` + attach a PDF: ask about that PDF
-• `{bot} docs`: list saved documents
-• `{bot} save` + attach PDF(s): save documents *(admins)*
-• `{bot} delete <name>`: delete a saved document *(admins)*
-• `{bot} help`: show this message"""
+• `docs`: list saved documents
+• `save` + attach PDF(s): save documents *(admins)*
+• `delete <doc_name>`: delete a saved document *(admins)*
+• `help`: show this message"""
 
 @client.event
 async def on_ready():
@@ -43,10 +41,10 @@ async def on_message(message: discord.Message):
     print(f"{message.channel} {message.author} : {message.content}")
     if client.user not in message.mentions:
         return
+    question = message.content.replace(client.user.mention, "").strip()
     if not message.attachments and question.lower() in ("", "help", "hi", "hello"):
         await message.reply(HELP.format(bot=client.user.mention))
         return
-    question = message.content.replace(client.user.mention, "").strip()
     pdfs = {}
     for file in message.attachments:
         if file.filename.lower().endswith(".pdf"):
@@ -83,6 +81,7 @@ async def on_message(message: discord.Message):
             answer = await ask(question, content)
         except RateLimitError:
             answer = "I'm getting too many requests right now. Try again in a minute."
+    answer = answer or "Sorry, I don't know the answer to that."  # model sometimes returns empty/None instead of saying so
     await message.reply(answer[:2000])
     
 def run():
