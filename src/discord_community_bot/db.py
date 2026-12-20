@@ -25,3 +25,7 @@ def search(guild_id: int, question: str, k: int = 5):
     return "\n\n".join(
         f"[{meta['source']}]\n{doc}" for doc, meta in zip(result["documents"][0], result["metadatas"][0])
     )
+
+def list_docs(guild_id: int) -> list[str]:
+    metas = chunks.get(where={"guild_id": str(guild_id)}, include=["metadatas"])["metadatas"]
+    return sorted({m["source"] for m in metas})

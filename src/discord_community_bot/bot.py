@@ -9,7 +9,7 @@ from io import BytesIO
 from pypdf import PdfReader
 from .db import save_doc
 from pathlib import Path
-from .db import save_doc, search
+from .db import save_doc, search, list_docs
 
 load_dotenv()
 
@@ -53,7 +53,10 @@ async def on_message(message: discord.Message):
         except RateLimitError:
             answer = "I'm getting too many requests right now. Try again in a minute."
     await message.reply(answer[:2000])
-
+    if question.lower() == "docs":
+        names = list_docs(message.guild.id)
+        await message.reply("Saved docs:\n" + "\n".join(f"- {n}" for n in names) if names else "No saved docs yet.")
+        return 
 
 def run():
     client.run(os.environ["DISCORD_TOKEN"])
