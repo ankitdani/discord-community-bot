@@ -8,10 +8,12 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "chromadb>=1.5.9",
     "discord-py>=2.7.1",
     "openai>=3.73.0",
     "pypdf>=7.4.1",
     "python-dotenv>=1.2.4",
+    "tokenizers<1",
 ]
 
 [project.scripts]

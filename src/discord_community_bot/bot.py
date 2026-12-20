@@ -1,11 +1,14 @@
 import discord
 import os
+import asyncio
 
 from dotenv import load_dotenv
 from .rag import ask
 from openai import RateLimitError
 from io import BytesIO
 from pypdf import PdfReader
+from .db import save_doc
+from pathlib import Path
 
 load_dotenv()
 
@@ -19,22 +22,36 @@ async def on_ready():
 
 @client.event
 async def on_message(message: discord.Message):
-    if message.author.bot:
+    if message.author.bot or message.guild is None:
         return 
     print(f"{message.channel} {message.author} : {message.content}")
-    if client.user in message.mentions:
-        question = message.content.replace(client.user.mention, "").strip()
-        content = ""
-        for file in message.attachments:
-            if file.filename.lower().endswith(".pdf"):
-                pdf = PdfReader(BytesIO(await file.read()))
-                content += "\n".join(page.extract_text() or "" for page in pdf.pages)
-        async with message.channel.typing():
-            try:
-                answer = await ask(question, content)
-            except RateLimitError:
-                answer = "I'm getting too many requests right now. Try again in a minute."
-        await message.reply(answer[:2000])
+    if client.user not in message.mentions:
+        return
+
+    question = message.content.replace(client.user.mention, "").strip()
+    pdfs = {}
+    for file in message.attachments:
+        if file.filename.lower().endswith(".pdf"):
+            pdf = PdfReader(BytesIO(await file.read()))
+            pdfs[Path(file.filename).stem] = "\n".join(page.extract_text() or "" for page in pdf.pages)
+    if question.lower() == "save":
+        if not message.author.guild_permissions.manage_guild:
+            await message.reply("Only admins can save documents.")
+            return 
+        saved = []
+        for name, text in pdfs.items():
+            if text.strip():
+                count = await asyncio.to_thread(save_doc, message.guild.id, name, text)
+                saved.append(f"{name} ({count} chunks)")
+        await message.reply(f"Saved: {', '.join(saved)}" if saved else "Attach a PDF with readable text to save.")
+        return 
+    content = "\n\n".join(pdfs.values())
+    async with message.channel.typing():
+        try:
+            answer = await ask(question, content)
+        except RateLimitError:
+            answer = "I'm getting too many requests right now. Try again in a minute."
+    await message.reply(answer[:2000])
 
 
 def run():
