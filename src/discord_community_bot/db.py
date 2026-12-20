@@ -29,3 +29,10 @@ def search(guild_id: int, question: str, k: int = 5):
 def list_docs(guild_id: int) -> list[str]:
     metas = chunks.get(where={"guild_id": str(guild_id)}, include=["metadatas"])["metadatas"]
     return sorted({m["source"] for m in metas})
+
+def delete_doc(guild_id: int, name: str) -> int:
+    where = {"$and": [{"guild_id": str(guild_id)}, {"source": name}]}
+    ids = chunks.get(where=where, include=[])["ids"]
+    if ids:
+        chunks.delete(ids=ids)
+    return len(ids)

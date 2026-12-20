@@ -9,7 +9,7 @@ from io import BytesIO
 from pypdf import PdfReader
 from .db import save_doc
 from pathlib import Path
-from .db import save_doc, search, list_docs
+from .db import save_doc, search, list_docs, delete_doc
 
 load_dotenv()
 
@@ -46,6 +46,20 @@ async def on_message(message: discord.Message):
                 saved.append(f"{name} ({count} chunks)")
         await message.reply(f"Saved: {', '.join(saved)}" if saved else "Attach a PDF with readable text to save.")
         return 
+    
+    if question.lower() == "docs":
+        names = list_docs(message.guild.id)
+        await message.reply("Saved docs:\n" + "\n".join(f"- {n}" for n in names) if names else "No saved docs yet.")
+        return 
+    if question.lower().startswith("delete"):
+        if not message.author.guild_permissions.manage_guild:
+            await message.reply("Only admins can delete documents.")
+            return 
+        name = question[len("delete "):].strip()
+        count = await asyncio.to_thread(delete_doc, message.guild.id, name)
+        await message.reply(f"Deleted {name} ({count} chunks)." if count else f"No saved doc named `{name}`. Use `docs` to see names.")
+        return 
+
     content = "\n\n".join(pdfs.values()) or await asyncio.to_thread(search, message.guild.id, question)
     async with message.channel.typing():
         try:
@@ -53,11 +67,7 @@ async def on_message(message: discord.Message):
         except RateLimitError:
             answer = "I'm getting too many requests right now. Try again in a minute."
     await message.reply(answer[:2000])
-    if question.lower() == "docs":
-        names = list_docs(message.guild.id)
-        await message.reply("Saved docs:\n" + "\n".join(f"- {n}" for n in names) if names else "No saved docs yet.")
-        return 
-
+    
 def run():
     client.run(os.environ["DISCORD_TOKEN"])
 
