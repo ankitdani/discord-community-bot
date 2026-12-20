@@ -16,10 +16,25 @@ load_dotenv()
 intents=discord.Intents.default()
 intents.message_content = True
 client = discord.Client(intents=intents)
+HELP = """👋 Hi! I'm {bot}. Mention me with a question and I'll answer, using this server's saved documents when they're relevant.
+
+**Commands**
+• `{bot} <question>`: ask anything
+• `{bot} <question>` + attach a PDF: ask about that PDF
+• `{bot} docs`: list saved documents
+• `{bot} save` + attach PDF(s): save documents *(admins)*
+• `{bot} delete <name>`: delete a saved document *(admins)*
+• `{bot} help`: show this message"""
 
 @client.event
 async def on_ready():
     print(f"Logged in as {client.user}")
+
+@client.event
+async def on_guild_join(guild: discord.Guild):
+    # system_channel is the server's "welcome messages" channel; some servers turn it off
+    if guild.system_channel:
+        await guild.system_channel.send(HELP.format(bot=client.user.mention))
 
 @client.event
 async def on_message(message: discord.Message):
@@ -28,7 +43,9 @@ async def on_message(message: discord.Message):
     print(f"{message.channel} {message.author} : {message.content}")
     if client.user not in message.mentions:
         return
-
+    if not message.attachments and question.lower() in ("", "help", "hi", "hello"):
+        await message.reply(HELP.format(bot=client.user.mention))
+        return
     question = message.content.replace(client.user.mention, "").strip()
     pdfs = {}
     for file in message.attachments:
