@@ -23,7 +23,11 @@ async def greetings():
 async def ask(question: str, content: str = "") -> str:
     system = "You are a helpful assistant for a Discord community."
     if content:
-        system += "Answer only from the provided content. If the answer isn't there, say so."
+        system += (
+                    " Use the content below if it helps answer the question."
+                    " If the question is about this community or its documents and the content doesn't answer it, say you don't know."
+                    " Otherwise answer from general knowledge and don't mention the content."
+                )        
         question = f"Content: {content[:30000]} \n Question: {question}"
     response = await client.chat.completions.create(
     model=os.environ["LLM_MODEL"],
