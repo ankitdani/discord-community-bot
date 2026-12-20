@@ -1,6 +1,7 @@
 import discord
 import os
 import asyncio
+import traceback
 
 from dotenv import load_dotenv
 from .rag import ask
@@ -27,6 +28,12 @@ HELP = """👋 Hi! I'm {bot}. Mention me with a question and I'll answer, using 
 @client.event
 async def on_ready():
     print(f"Logged in as {client.user}")
+
+@client.event
+async def on_error(event: str, *args, **kwargs):
+    traceback.print_exc()  # overriding on_error hides the default traceback, so print it ourselves
+    if event == "on_message":
+        await args[0].reply("Sorry, something went wrong. Please try again later.")
 
 @client.event
 async def on_guild_join(guild: discord.Guild):
