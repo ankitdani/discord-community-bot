@@ -16,7 +16,11 @@ load_dotenv()
 
 intents=discord.Intents.default()
 intents.message_content = True
-client = discord.Client(intents=intents)
+client = discord.Client(
+    intents=intents,
+    # AI output must never ping anyone; only the person being replied to
+    allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=False, replied_user=True),
+)
 HELP = """👋 Hi! I'm {bot}. Mention me with a question and I'll answer, using this server's saved documents when they're relevant.
 
 **Commands**
