@@ -1,5 +1,35 @@
 # Discord Community Bot
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Discord user] -->|"@mention + optional PDF"| D[Discord]
+    D <-->|gateway events / replies| B
+
+    subgraph B["Bot process (bot.py)"]
+        direction TB
+        M[on_message] --> C{Command?}
+        C -->|help / docs / save / delete| H[Command handlers]
+        C -->|question| Q[Cooldown check]
+        Q --> P[PDF text from attachment<br/>or search saved docs]
+    end
+
+    H -->|"save_doc / list_docs / delete_doc"| DB
+    P -->|"search (top 5 chunks)"| DB
+    P -->|"ask(question, content)"| R[rag.py]
+
+    subgraph DB["db.py"]
+        CH[(ChromaDB<br/>chroma/ folder<br/>chunks per server)]
+    end
+
+    R -->|chat completion| OR[OpenRouter API<br/>LLM_MODEL]
+```
+
+- **bot.py** receives messages that mention the bot, runs commands, reads attached PDFs (pypdf, off the event loop) and replies.
+- **db.py** splits saved PDFs into 800-character chunks and stores them in a local ChromaDB, tagged with the server id. Questions search only that server's chunks.
+- **rag.py** sends the question plus the PDF text or matching chunks to OpenRouter and returns the answer.
+
 ## Limits
 
 ### Asking questions
