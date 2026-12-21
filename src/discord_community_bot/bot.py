@@ -2,17 +2,20 @@ import discord
 import os
 import asyncio
 import traceback
+import time
 
 from dotenv import load_dotenv
 from .rag import ask
 from openai import RateLimitError
 from io import BytesIO
 from pypdf import PdfReader
-from .db import save_doc
 from pathlib import Path
 from .db import save_doc, search, list_docs, delete_doc
 
 load_dotenv()
+
+MAX_PDF_BYTES = 10 * 1024 * 1024
+last_ask: dict[int, float] = {}  # user id -> time of their last AI question
 
 intents=discord.Intents.default()
 intents.message_content = True
@@ -45,6 +48,9 @@ async def on_guild_join(guild: discord.Guild):
     if guild.system_channel:
         await guild.system_channel.send(HELP.format(bot=client.user.mention))
 
+def read_pdf(data: bytes) -> str:
+    return "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(data)).pages)
+
 @client.event
 async def on_message(message: discord.Message):
     if message.author.bot or message.guild is None:
@@ -59,8 +65,11 @@ async def on_message(message: discord.Message):
     pdfs = {}
     for file in message.attachments:
         if file.filename.lower().endswith(".pdf"):
-            pdf = PdfReader(BytesIO(await file.read()))
-            pdfs[Path(file.filename).stem] = "\n".join(page.extract_text() or "" for page in pdf.pages)
+            if file.size > MAX_PDF_BYTES:
+                await message.reply(f"{file.filename} is too big (max 10 MB).")
+                return
+            pdfs[Path(file.filename).stem] = await asyncio.to_thread(read_pdf, await file.read())
+
     if question.lower() == "save":
         if not message.author.guild_permissions.manage_guild:
             await message.reply("Only admins can save documents.")
@@ -77,7 +86,7 @@ async def on_message(message: discord.Message):
         names = list_docs(message.guild.id)
         await message.reply("Saved docs:\n" + "\n".join(f"- {n}" for n in names) if names else "No saved docs yet.")
         return 
-    if question.lower().startswith("delete"):
+    if question.lower().startswith("delete "):
         if not message.author.guild_permissions.manage_guild:
             await message.reply("Only admins can delete documents.")
             return 
@@ -85,7 +94,11 @@ async def on_message(message: discord.Message):
         count = await asyncio.to_thread(delete_doc, message.guild.id, name)
         await message.reply(f"Deleted {name} ({count} chunks)." if count else f"No saved doc named `{name}`. Use `docs` to see names.")
         return 
-
+    now = time.monotonic()
+    if now - last_ask.get(message.author.id, 0) < 10:
+        await message.reply("Please wait a few seconds between questions.")
+        return
+    last_ask[message.author.id] = now
     content = "\n\n".join(pdfs.values()) or await asyncio.to_thread(search, message.guild.id, question)
     async with message.channel.typing():
         try:
