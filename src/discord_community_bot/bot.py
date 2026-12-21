@@ -6,7 +6,7 @@ import time
 
 from dotenv import load_dotenv
 from .rag import ask
-from openai import RateLimitError
+from openai import APIStatusError, RateLimitError
 from io import BytesIO
 from pypdf import PdfReader
 from pathlib import Path
@@ -105,6 +105,10 @@ async def on_message(message: discord.Message):
             answer = await ask(question, content)
         except RateLimitError:
             answer = "I'm getting too many requests right now. Try again in a minute."
+        except APIStatusError as e:
+            if e.status_code != 402:
+                raise  # let on_error handle everything else
+            answer = "My AI budget for now is used up. Please let an admin know."  
     answer = answer or "Sorry, I don't know the answer to that."  # model sometimes returns empty/None instead of saying so
     await message.reply(answer[:2000])
     
