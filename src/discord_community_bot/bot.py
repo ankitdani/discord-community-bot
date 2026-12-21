@@ -58,6 +58,7 @@ async def on_message(message: discord.Message):
     print(f"{message.channel} {message.author} : {message.content}")
     if client.user not in message.mentions:
         return
+    print(f"{message.channel} {message.author} : {message.content}")
     question = message.content.replace(client.user.mention, "").strip()
     if not message.attachments and question.lower() in ("", "help", "hi", "hello"):
         await message.reply(HELP.format(bot=client.user.mention))
