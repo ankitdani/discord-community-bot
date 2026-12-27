@@ -11,6 +11,7 @@ from io import BytesIO
 from pypdf import PdfReader
 from pathlib import Path
 from .db import save_doc, search, list_docs, delete_doc
+from .attendance import csv_path, mark
 
 load_dotenv()
 
@@ -30,6 +31,7 @@ HELP = """👋 Hi! I'm {bot}. Mention me with a question and I'll answer, using 
 • `docs`: list saved documents
 • `save` + attach PDF(s): save documents *(admins)*
 • `delete <doc_name>`: delete a saved document *(admins)*
+• `mark attendance`: Mark attendance*
 • `help`: show this message"""
 
 @client.event
@@ -81,6 +83,27 @@ async def on_message(message: discord.Message):
                 count = await asyncio.to_thread(save_doc, message.guild.id, name, text)
                 saved.append(f"{name} ({count} chunks)")
         await message.reply(f"Saved: {', '.join(saved)}" if saved else "Attach a PDF with readable text to save.")
+        return 
+
+    if question.lower() == "mark attendance":
+        marked = mark(message.guild.id, message.author.id, message.author.name)
+        await message.reply("Attendance marked for today ✅" if marked else "You already marked attendance today.")
+        return
+
+    if question.lower() == "download attendance":
+        if not message.author.guild_permissions.manage_guild:
+            await message.reply("Only admins can download attendance.")
+            return 
+        path = csv_path(message.guild.id)
+        if not path.exists():
+            await message.reply("No attendance recorded yet.")
+            return 
+        try:
+            sent = await message.author.send(file=discord.File(BytesIO(path.read_bytes()), filename="attendance.csv"))
+        except discord.Forbidden:
+            await message.reply("I couldn't DM you. Allow direct message for this server and try again.")
+            return
+        await message.reply(f"I've sent you the attendance file by DM: {sent.jump_url}")
         return 
     
     if question.lower() == "docs":
